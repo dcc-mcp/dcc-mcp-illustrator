@@ -68,23 +68,16 @@ Set the runtime executable and one private token in the current environment.
 Examples:
 
 ```powershell
-$env:ADOBEPY_CLI = 'C:\Tools\adobepy\bin\adobepy.exe'
+$env:ADOBEPY_CLI = 'C:\Tools\adobepy-0.12.0-windows-x64\bin\adobepy.exe'
 $env:ADOBEPY_TOKEN = Read-Host 'Local broker token'
 $hostPath = 'C:\Program Files\Adobe\Adobe Illustrator 2025\Support Files\Contents\Windows\Illustrator.exe'
 dcc-mcp-illustrator install --json --dry-run --dcc-path $hostPath --python (Get-Command python).Source
 dcc-mcp-illustrator install --json --yes --dcc-path $hostPath --python (Get-Command python).Source
 ```
 
-```bash
-export ADOBEPY_CLI="$HOME/Tools/adobepy/bin/adobepy"
-read -rs ADOBEPY_TOKEN && export ADOBEPY_TOKEN
-dcc-mcp-illustrator install --json --dry-run \
-  --dcc-path "/Applications/Adobe Illustrator 2025/Adobe Illustrator.app" \
-  --python "$(command -v python3)"
-dcc-mcp-illustrator install --json --yes \
-  --dcc-path "/Applications/Adobe Illustrator 2025/Adobe Illustrator.app" \
-  --python "$(command -v python3)"
-```
+On macOS, host discovery and a dry-run plan can be inspected, but execution
+fails closed: this adapter has no checksum-pinned compatible macOS runtime.
+An operator-provided path alone does not make a runtime acceptable.
 
 Planning and `--dry-run` never create the CEP target, staging directory, or
 receipt. Applying repeats all safety-sensitive preflight checks. If the bridge
@@ -98,8 +91,10 @@ The supported manual path still uses the canonical lifecycle so staging,
 rollback, secret redaction, and receipts cannot be bypassed:
 
 1. Install the Python wheel into the selected adapter interpreter.
-2. Obtain a supported `adobepy` runtime from its verified release bundle or an
-   audited source build; do not scrape an unpinned latest binary.
+2. Obtain the `adobepy` 0.12.0 Windows x64 release bundle. The executable
+   and `package-manifest.json` must match the adapter-owned size and SHA-256
+   allowlist; an independently audited source build is not accepted unless it
+   matches those exact bytes. Do not scrape an unpinned latest binary.
 3. Set `ADOBEPY_CLI`, `ADOBEPY_TOKEN`, and optionally
    `ADOBEPY_BROKER_URL` in the environment.
 4. Run the dry-run command and inspect `plan.host`, `plan.python`,
@@ -183,9 +178,11 @@ confirming its ownership; the installer will not delete it.
 
 ### Exit 20: `adobepy` runtime unavailable
 
-The PyPI SDK wheel does not ship the broker/bridge CLI. Point `ADOBEPY_CLI` to a
-verified runtime executable. macOS currently requires an operator-provided
-compatible runtime; no adapter cache or unpinned binary download is used.
+The PyPI SDK wheel does not ship the broker/bridge CLI. Point `ADOBEPY_CLI` to an
+executable in the accepted release bundle. The executable and its package
+manifest must match the adapter-owned allowlist. macOS execution remains
+unsupported until an accepted, checksum-pinned runtime is available; supplying
+a different executable does not bypass this check.
 
 ### Exit 40: broker, CEP session, or typed RPC unavailable
 
