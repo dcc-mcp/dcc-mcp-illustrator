@@ -75,9 +75,12 @@ dcc-mcp-illustrator install --json --dry-run --dcc-path $hostPath --python (Get-
 dcc-mcp-illustrator install --json --yes --dcc-path $hostPath --python (Get-Command python).Source
 ```
 
-On macOS, host discovery and a dry-run plan can be inspected, but execution
-fails closed: this adapter has no checksum-pinned compatible macOS runtime.
-An operator-provided path alone does not make a runtime acceptable.
+On macOS, this adapter has no checksum-pinned compatible runtime. When earlier
+preflight checks pass but no allowlisted `adobepy` runtime is selected,
+`install`, `upgrade`, and `verify` return an acquire failure (exit 20), even
+with `--dry-run`. The failure report contains limited plan fields, not an
+executable installation plan. An operator-provided path alone does not make a
+runtime acceptable.
 
 Planning and `--dry-run` never create the CEP target, staging directory, or
 receipt. Applying repeats all safety-sensitive preflight checks. If the bridge
