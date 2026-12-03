@@ -19,9 +19,14 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.9", "3.11", "3.12"]
         exclude:
+          - os: ubuntu-latest
+            python-version: "3.9"
           - os: windows-latest
             python-version: "3.9"
           - os: macos-latest
+            python-version: "3.9"
+        include:
+          - os: ubuntu-24.04
             python-version: "3.9"
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
