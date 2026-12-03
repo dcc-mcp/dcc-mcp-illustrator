@@ -42,8 +42,8 @@ def test_distribution_binds_audited_adobepy_and_compatible_core_range():
         Version(importlib.metadata.version("adobepy")), prereleases=False
     )
     assert str(requirements["dcc-mcp-core"].specifier) in {
-        "<1.0.0,>=0.20.14",
-        ">=0.20.14,<1.0.0",
+        "<1.0.0,>=0.22.2",
+        ">=0.22.2,<1.0.0",
     }
     assert requirements["dcc-mcp-core"].specifier.contains(
         Version(importlib.metadata.version("dcc-mcp-core")), prereleases=False
@@ -58,8 +58,8 @@ def test_ci_has_bounded_jobs_and_explicit_floor_and_latest_core_lanes():
     assert all(1 <= job["timeout-minutes"] <= 30 for job in workflow["jobs"].values())
     compatibility = workflow["jobs"]["dependency-compatibility"]
     assert compatibility["strategy"]["matrix"]["core-spec"] == [
-        "dcc-mcp-core==0.20.14",
-        "dcc-mcp-core>=0.20.14,<1.0.0",
+        "dcc-mcp-core==0.22.2",
+        "dcc-mcp-core>=0.22.2,<1.0.0",
     ]
     runs = "\n".join(
         step.get("run", "") for step in compatibility["steps"] if isinstance(step, dict)

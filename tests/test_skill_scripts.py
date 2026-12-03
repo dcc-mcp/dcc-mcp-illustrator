@@ -116,5 +116,5 @@ def test_parameterized_skill_script_forwards_arguments(
 def test_public_skill_declares_supported_core_range(skill: str):
     text = (SKILLS_ROOT / skill / "SKILL.md").read_text(encoding="utf-8")
 
-    assert "dcc-mcp-core >=0.20.14,<1.0.0" in text
+    assert "dcc-mcp-core >=0.22.2,<1.0.0" in text
     assert "dcc-mcp-core 0.19+" not in text
