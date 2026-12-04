@@ -28,6 +28,11 @@ of a loaded bridge, so restart Illustrator if needed and run
 The adapter-owned lifecycle below remains canonical for generated bridges,
 receipts, upgrades, and uninstall.
 
+- The standalone `dccmcp` CLI, installed from the
+  [official CLI release](https://github.com/dcc-mcp/dcc-mcp-cli#install). The
+  CLI is a separate product and is not installed by the adapter wheel; its
+  installer places `dccmcp` on `PATH`. The adapter ships its own skills and is
+  not a marketplace extension, so `marketplace install` does not apply here.
 - Python 3.9 or newer for the adapter process.
 - `dcc-mcp-core` 0.22.2 or newer. The adapter validates every lifecycle result
   against the canonical Draft 2020-12 Install SOP v1 schema shipped by Core.
