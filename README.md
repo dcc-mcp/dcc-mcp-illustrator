@@ -11,15 +11,24 @@ bridge, typed facade, and complete structured official DOM.
 
 <sub>Workflow illustration generated with OpenAI image generation; no third-party source assets.</sub>
 
-Use the canonical, receipt-backed [installation guide](install.md):
+Install the standalone `dccmcp` CLI from the
+[official CLI release](https://github.com/dcc-mcp/dcc-mcp-cli#install), then use
+the canonical, receipt-backed [installation guide](install.md):
 
 ```bash
-python -m pip install --upgrade dccmcp
-dccmcp marketplace install dcc-mcp-illustrator --dcc illustrator
-dccmcp load-skill illustrator-document --dcc-type illustrator
 python -m pip install --upgrade dcc-mcp-illustrator
 dcc-mcp-illustrator install --json --dry-run --dcc-path "$ILLUSTRATOR_EXE" --python "$PYTHON_EXE"
 dcc-mcp-illustrator install --json --yes --dcc-path "$ILLUSTRATOR_EXE" --python "$PYTHON_EXE"
+```
+
+The adapter ships its own skills and is not a marketplace extension; do not use
+`marketplace install` for it. After the adapter is installed, start Illustrator,
+confirm the running instance with `dccmcp list`, and wait for it with
+`dccmcp wait-ready --dcc-type illustrator`. Only then load a skill from the
+running instance:
+
+```bash
+dccmcp load-skill illustrator-document --dcc-type illustrator
 ```
 
 For an Internal deployment with an approved prebuilt CEP bridge, the shared
