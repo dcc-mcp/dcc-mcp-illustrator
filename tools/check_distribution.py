@@ -53,10 +53,10 @@ def main() -> None:
         raise SystemExit("wheel carries a noncanonical Install SOP schema")
     if b"\r\n" in schema:
         raise SystemExit("wheel schema is not the canonical LF byte stream")
-    if "Requires-Dist: dcc-mcp-core<1.0.0,>=0.20.14" not in metadata:
+    if "Requires-Dist: dcc-mcp-core<1.0.0,>=0.22.2" not in metadata:
         raise SystemExit("wheel metadata does not require the released Core schema floor")
     for skill, content in skill_contents.items():
-        if "dcc-mcp-core >=0.20.14,<1.0.0" not in content or "dcc-mcp-core 0.19+" in content:
+        if "dcc-mcp-core >=0.22.2,<1.0.0" not in content or "dcc-mcp-core 0.19+" in content:
             raise SystemExit(f"wheel skill declares an unsupported Core range: {skill}")
 
     with tarfile.open(sdists[0], "r:gz") as archive:

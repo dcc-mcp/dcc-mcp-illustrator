@@ -23,7 +23,7 @@ def test_root_install_guide_documents_canonical_lifecycle_and_platform_truth():
     assert "macOS" in text
     assert "Linux" in text
     assert "ADOBEPY_TOKEN" in text
-    assert "dcc-mcp-core` 0.20.14" in text
+    assert "dcc-mcp-core` 0.22.2" in text
     assert "launch-receipt bootstrap" in text
     assert "RuntimeIdentityAttestation" in text
     assert "licensed live Illustrator" in text
@@ -37,8 +37,11 @@ def test_root_install_guide_documents_canonical_lifecycle_and_platform_truth():
 def test_readme_routes_installation_to_the_canonical_guide_without_token_argv():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "install.md" in text
+    assert "dccmcp marketplace install dcc-mcp-illustrator" in text
+    assert "dccmcp load-skill illustrator-document --dcc-type illustrator" in text
     assert "dcc-mcp-illustrator install --json --dry-run" in text
     assert "--token" not in text
+    assert "studio\\artifacts" not in text
 
 
 def test_wheel_configuration_includes_the_install_guide():
