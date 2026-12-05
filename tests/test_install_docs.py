@@ -54,9 +54,12 @@ def test_readme_routes_installation_to_the_canonical_guide_without_token_argv():
 def test_readme_loads_skill_only_after_install_and_wait_ready():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     install_pos = text.index("dcc-mcp-illustrator install --json --dry-run")
+    assert "```bash\ndcc-mcp-illustrator\n```" in text
+    start_pos = text.index("start the adapter\nprocess")
+    list_pos = text.index("`dccmcp list`")
     wait_pos = text.index("dccmcp wait-ready --dcc-type illustrator")
     load_pos = text.index("dccmcp load-skill illustrator-document --dcc-type illustrator")
-    assert install_pos < wait_pos < load_pos
+    assert install_pos < start_pos < list_pos < wait_pos < load_pos
 
 
 def test_wheel_configuration_includes_the_install_guide():
