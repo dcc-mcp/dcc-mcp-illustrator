@@ -22,10 +22,15 @@ dcc-mcp-illustrator install --json --yes --dcc-path "$ILLUSTRATOR_EXE" --python 
 ```
 
 The adapter ships its own skills and is not a marketplace extension; do not use
-`marketplace install` for it. After the adapter is installed, start Illustrator,
-confirm the running instance with `dccmcp list`, and wait for it with
-`dccmcp wait-ready --dcc-type illustrator`. Only then load a skill from the
-running instance:
+`marketplace install` for it. After the adapter is installed, start the adapter
+process (running `dcc-mcp-illustrator` with no subcommand registers it with
+DCC-MCP discovery), then start Illustrator. Confirm the registered instance with
+`dccmcp list` and wait for it with `dccmcp wait-ready --dcc-type illustrator`.
+Only then load a skill from the running instance:
+
+```bash
+dcc-mcp-illustrator
+```
 
 ```bash
 dccmcp load-skill illustrator-document --dcc-type illustrator
