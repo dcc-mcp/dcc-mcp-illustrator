@@ -29,7 +29,7 @@ The adapter-owned lifecycle below remains canonical for generated bridges,
 receipts, upgrades, and uninstall.
 
 - Python 3.9 or newer for the adapter process.
-- `dcc-mcp-core` 0.20.14 or newer. The adapter validates every lifecycle result
+- `dcc-mcp-core` 0.22.2 or newer. The adapter validates every lifecycle result
   against the canonical Draft 2020-12 Install SOP v1 schema shipped by Core.
 - Illustrator 23.0 / CC 2019 or newer.
 - The `adobepy` 0.12.0 Windows x64 runtime bundle, accepted only through this

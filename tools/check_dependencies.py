@@ -27,7 +27,7 @@ def _require_satisfied(requirement: Requirement) -> Version:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--expected-core", default="dcc-mcp-core>=0.20.14,<1.0.0")
+    parser.add_argument("--expected-core", default="dcc-mcp-core>=0.22.2,<1.0.0")
     args = parser.parse_args(argv)
 
     requirements = _runtime_requirements()
@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     adobepy = requirements["adobepy"]
     if str(adobepy.specifier) != "==0.12.0":
         raise SystemExit(f"adobepy must be exactly bound to the audited release: {adobepy}")
-    if str(core.specifier) not in {"<1.0.0,>=0.20.14", ">=0.20.14,<1.0.0"}:
+    if str(core.specifier) not in {"<1.0.0,>=0.22.2", ">=0.22.2,<1.0.0"}:
         raise SystemExit(f"unexpected dcc-mcp-core package range: {core}")
 
     installed_core = _require_satisfied(core)
