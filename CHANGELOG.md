@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.4](https://github.com/dcc-mcp/dcc-mcp-illustrator/compare/v0.3.3...v0.3.4) (2026-12-05)
+
+
+### Bug Fixes
+
+* require dcc-mcp-core 0.22.2 for the shared registry ([#28](https://github.com/dcc-mcp/dcc-mcp-illustrator/issues/28)) ([e28bd48](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/e28bd48546e07432397566a1e7c52bcaafc0e21e))
+
+
+### Documentation
+
+* clarify Illustrator runtime requirements ([e1153d3](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/e1153d3ab1046fbd812708017ee7d09a419151cb))
+* clarify macOS preflight failure ([deb54d9](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/deb54d92baecd3749491ffea0d4127cabf7e9d9a))
+* refresh the generated DCC-MCP host matrix pointer ([b3d0fde](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/b3d0fdeb9642fca8773b34b445cc415ea8b70bf9))
+* refresh the generated DCC-MCP host matrix pointer ([25bbf33](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/25bbf330481e5a2e8e9e98311cf25b6b79307b74))
+* refresh the generated DCC-MCP host matrix pointer ([#24](https://github.com/dcc-mcp/dcc-mcp-illustrator/issues/24)) ([deacdb9](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/deacdb94cf7d6f5c6d15ec57ef3a096df9065dc8))
+
 ## [0.3.3](https://github.com/dcc-mcp/dcc-mcp-illustrator/compare/v0.3.2...v0.3.3) (2026-10-18)
 
 
