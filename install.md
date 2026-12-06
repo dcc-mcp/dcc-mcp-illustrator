@@ -9,10 +9,10 @@ and reports success only after a real typed Illustrator readiness call.
 ### Internal prebuilt bridge link
 
 For an Internal workstation image with an approved prebuilt CEP bridge, the
-shared Core CLI can create an idempotent link in the Adobe CEP extension root:
+shared CLI can create an idempotent link in the Adobe CEP extension root:
 
 ```powershell
-dcc-mcp-cli install --dcc-type illustrator `
+dccmcp install --dcc-type illustrator `
   --plugin-source <cep-bridge-root> `
   --adobe-debug-root "$env:APPDATA\Adobe\CEP\extensions" `
   --execute
@@ -24,10 +24,15 @@ and source mapping; the public adapter package does not claim to package a
 static `illustrator_cep` source tree. Set `DCC_MCP_PLUGIN_SOURCE` and
 `DCC_MCP_ADOBE_DEBUG_ROOT` in stable profiles. A filesystem link is not proof
 of a loaded bridge, so restart Illustrator if needed and run
-`dcc-mcp-cli wait-ready --dcc-type illustrator` plus the adapter verification.
+`dccmcp wait-ready --dcc-type illustrator` plus the adapter verification.
 The adapter-owned lifecycle below remains canonical for generated bridges,
 receipts, upgrades, and uninstall.
 
+- The standalone `dccmcp` CLI, installed from the
+  [official CLI release](https://github.com/dcc-mcp/dcc-mcp-cli#install). The
+  CLI is a separate product and is not installed by the adapter wheel; its
+  installer places `dccmcp` on `PATH`. The adapter ships its own skills and is
+  not a marketplace extension, so `marketplace install` does not apply here.
 - Python 3.9 or newer for the adapter process.
 - `dcc-mcp-core` 0.22.2 or newer. The adapter validates every lifecycle result
   against the canonical Draft 2020-12 Install SOP v1 schema shipped by Core.

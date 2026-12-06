@@ -11,7 +11,9 @@ bridge, typed facade, and complete structured official DOM.
 
 <sub>Workflow illustration generated with OpenAI image generation; no third-party source assets.</sub>
 
-Use the canonical, receipt-backed [installation guide](install.md):
+Install the standalone `dccmcp` CLI from the
+[official CLI release](https://github.com/dcc-mcp/dcc-mcp-cli#install), then use
+the canonical, receipt-backed [installation guide](install.md):
 
 ```bash
 python -m pip install --upgrade dcc-mcp-illustrator
@@ -19,12 +21,27 @@ dcc-mcp-illustrator install --json --dry-run --dcc-path "$ILLUSTRATOR_EXE" --pyt
 dcc-mcp-illustrator install --json --yes --dcc-path "$ILLUSTRATOR_EXE" --python "$PYTHON_EXE"
 ```
 
+The adapter ships its own skills and is not a marketplace extension; do not use
+`marketplace install` for it. After the adapter is installed, start the adapter
+process (running `dcc-mcp-illustrator` with no subcommand registers it with
+DCC-MCP discovery), then start Illustrator. Confirm the registered instance with
+`dccmcp list` and wait for it with `dccmcp wait-ready --dcc-type illustrator`.
+Only then load a skill from the running instance:
+
+```bash
+dcc-mcp-illustrator
+```
+
+```bash
+dccmcp load-skill illustrator-document --dcc-type illustrator
+```
+
 For an Internal deployment with an approved prebuilt CEP bridge, the shared
-Core CLI can link the bridge directly into Illustrator's CEP extension root:
+CLI can link the bridge directly into Illustrator's CEP extension root:
 
 ```powershell
-dcc-mcp-cli install --dcc-type illustrator `
-  --plugin-source F:\studio\artifacts\illustrator-cep-bridge `
+dccmcp install --dcc-type illustrator `
+  --plugin-source <cep-bridge-root> `
   --adobe-debug-root "$env:APPDATA\Adobe\CEP\extensions" `
   --execute
 ```
@@ -34,7 +51,7 @@ catalog or Internal descriptor. This path creates an idempotent directory link
 without copying files or using a Developer Tool. The adapter-owned lifecycle
 remains canonical for generated bridges, receipts, upgrades, and uninstall.
 Restart Illustrator if it has cached the extension, then verify with
-`dcc-mcp-cli wait-ready --dcc-type illustrator` and the adapter status command.
+`dccmcp wait-ready --dcc-type illustrator` and the adapter status command.
 
 Set `ADOBEPY_TOKEN` in the environment shared by the broker, installer, and
 adapter, and set the two path variables as shown in the platform-specific guide.
@@ -76,11 +93,11 @@ Re-run the generator after changing the catalog.
 Use the typed DCC-MCP CLI path for discovery and calls:
 
 ```bash
-dcc-mcp-cli dcc-types
-dcc-mcp-cli list
-dcc-mcp-cli load-skill illustrator-document --dcc-type illustrator
-dcc-mcp-cli search --query "inspect selected paths" --dcc-type illustrator
-dcc-mcp-cli call <tool-slug> --dcc-type illustrator --json '{"key":"value"}'
+dccmcp dcc-types
+dccmcp list
+dccmcp load-skill illustrator-document --dcc-type illustrator
+dccmcp search --query "inspect selected paths" --dcc-type illustrator
+dccmcp call <tool-slug> --dcc-type illustrator --json '{"key":"value"}'
 ```
 
 ## Skill groups
