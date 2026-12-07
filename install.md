@@ -12,14 +12,17 @@ For an Internal workstation image with an approved prebuilt CEP bridge, the
 shared CLI can create an idempotent link in the Adobe CEP extension root:
 
 ```powershell
+$bridgeRoot = 'C:\Path\To\Approved\CepBridge'
 dccmcp install --dcc-type illustrator `
-  --plugin-source <cep-bridge-root> `
+  --plugin-source "$bridgeRoot" `
   --adobe-debug-root "$env:APPDATA\Adobe\CEP\extensions" `
   --execute
 ```
 
-The source must be the bridge root and contain its manifest. An approved
-catalog or Internal descriptor supplies the product, extension type, plugin ID,
+Replace the example path with the approved bridge root; a quoted variable avoids
+PowerShell parsing issues with unquoted placeholders. The source must be the
+bridge root and contain its manifest. An approved catalog or Internal descriptor
+supplies the product, extension type, plugin ID,
 and source mapping; the public adapter package does not claim to package a
 static `illustrator_cep` source tree. Set `DCC_MCP_PLUGIN_SOURCE` and
 `DCC_MCP_ADOBE_DEBUG_ROOT` in stable profiles. A filesystem link is not proof

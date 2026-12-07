@@ -22,17 +22,32 @@ dcc-mcp-illustrator install --json --yes --dcc-path "$ILLUSTRATOR_EXE" --python 
 ```
 
 The adapter ships its own skills and is not a marketplace extension; do not use
-`marketplace install` for it. After the adapter is installed, start the adapter
-process (running `dcc-mcp-illustrator` with no subcommand registers it with
-DCC-MCP discovery), then start Illustrator. Confirm the registered instance with
-`dccmcp list` and wait for it with `dccmcp wait-ready --dcc-type illustrator`.
-Only then load a skill from the running instance:
+`marketplace install` for it. On a fresh install, follow the
+[install receipt](install.md#manual-path): apply the returned host-enablement
+step (if any), then restart or activate Illustrator so its CEP extension loads.
+The adapter consumes a trusted runtime identity but its install transaction does
+not yet integrate adobepy's launch-receipt bootstrap, so a missing attestation
+keeps the instance unready; complete the host-enablement and identity
+prerequisites before relying on readiness. The readiness probe is fail-closed.
+
+Once those prerequisites are met, start the adapter in a dedicated terminal:
+running `dcc-mcp-illustrator` with no subcommand registers it with DCC-MCP
+discovery and then runs in the foreground. Keep this process running (for
+example, in terminal 1), and run all following `dccmcp` commands from a second
+terminal. Do not stop the adapter to run them: stopping it also stops its
+server and removes the registered instance.
+
+Terminal 1 — start the adapter and leave it running:
 
 ```bash
 dcc-mcp-illustrator
 ```
 
+Terminal 2 — confirm and use the running instance:
+
 ```bash
+dccmcp list
+dccmcp wait-ready --dcc-type illustrator
 dccmcp load-skill illustrator-document --dcc-type illustrator
 ```
 
@@ -40,15 +55,18 @@ For an Internal deployment with an approved prebuilt CEP bridge, the shared
 CLI can link the bridge directly into Illustrator's CEP extension root:
 
 ```powershell
+$bridgeRoot = 'C:\Path\To\Approved\CepBridge'
 dccmcp install --dcc-type illustrator `
-  --plugin-source <cep-bridge-root> `
+  --plugin-source "$bridgeRoot" `
   --adobe-debug-root "$env:APPDATA\Adobe\CEP\extensions" `
   --execute
 ```
 
-The bridge root must contain its manifest and be selected by an approved
-catalog or Internal descriptor. This path creates an idempotent directory link
-without copying files or using a Developer Tool. The adapter-owned lifecycle
+Replace the example path with the approved bridge root (a quoted variable avoids
+PowerShell parsing issues with unquoted placeholders). The bridge root must
+contain its manifest and be selected by an approved catalog or Internal
+descriptor. This path creates an idempotent directory link without copying files
+or using a Developer Tool. The adapter-owned lifecycle
 remains canonical for generated bridges, receipts, upgrades, and uninstall.
 Restart Illustrator if it has cached the extension, then verify with
 `dccmcp wait-ready --dcc-type illustrator` and the adapter status command.
