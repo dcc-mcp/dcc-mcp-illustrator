@@ -756,6 +756,8 @@ def _version_key(value: str) -> Version:
 
 
 def _python_metadata(python_path: Path) -> dict[str, Any]:
+    if _path_uses_link_above_leaf(python_path):
+        raise PreflightError("python", "Target Python crosses a link or reparse boundary")
     script = r"""
 import hashlib
 import importlib.metadata as metadata
@@ -1020,7 +1022,14 @@ def resolve_install(
             "host",
             "Illustrator changed while its signed product identity was being captured",
         )
-    python_path = _venv_safe_python_path(request.python or sys.executable)
+    raw_python = Path(request.python or sys.executable).expanduser()
+    # Check the parent directories *before* lexical normalization. Collapsing
+    # ``..`` first can hide a directory symlink (e.g. ``alias/../python``),
+    # letting preflight inspect a different interpreter than the caller selected.
+    # The leaf itself stays unchecked so a venv Python symlink works.
+    if _path_uses_link_above_leaf(raw_python):
+        raise PreflightError("python", "Target Python crosses a link or reparse boundary")
+    python_path = _venv_safe_python_path(raw_python)
     if not python_path.is_file():
         raise PreflightError("python", f"Target Python does not exist: {python_path}")
     metadata = _python_metadata(python_path)

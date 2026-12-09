@@ -3,11 +3,14 @@ from __future__ import annotations
 import hashlib
 import importlib.metadata
 import json
+import os
 import subprocess
 import sys
 import time
 from dataclasses import replace
 from pathlib import Path
+
+import pytest
 
 from dcc_mcp_illustrator.install_contract import (
     EXIT_INSTALL,
@@ -323,6 +326,71 @@ def test_upgrade_rolls_back_when_receipt_commit_fails(tmp_path):
     assert report["verify"]["failure_stage"] == "rollback"
     assert (resolved.extension_path / "manifest.xml").read_bytes() == old_manifest
     assert resolved.receipt_path.read_bytes() == old_receipt
+
+
+def _legacy_python_symlink_pair(tmp_path):
+    """Return (lexical symlink path, resolved base path) for a non-venv interpreter."""
+    link = tmp_path / ("python.exe" if os.name == "nt" else "python")
+    try:
+        os.symlink(sys.executable, link)
+    except (OSError, NotImplementedError) as exc:
+        pytest.skip(f"symlinks are unavailable on this host: {exc}")
+    return link, link.resolve()
+
+
+def test_legacy_resolved_python_receipt_is_treated_as_installed(tmp_path):
+    """A legacy receipt holding a non-venv symlink's resolved base path must
+    still match the lexical symlink path selected now for the same file."""
+    from dcc_mcp_illustrator.install_verification import installation_state
+
+    link, base = _legacy_python_symlink_pair(tmp_path)
+    resolved = resolved_install(tmp_path)
+    dependencies = healthy_dependencies(BridgeRunner())
+    _, install_exit = run_lifecycle(
+        InstallRequest("install", as_json=True, yes=True),
+        resolved=resolved,
+        dependencies=dependencies,
+    )
+    assert install_exit == EXIT_OK
+
+    # Legacy receipt recorded the resolved base path, not the symlink spelling.
+    receipt = json.loads(resolved.receipt_path.read_text(encoding="utf-8"))
+    receipt["python"] = str(base)
+    resolved.receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+
+    # Current selection uses the lexical symlink path; both name the same file.
+    resolved_with_link = replace(resolved, python_path=link)
+    assert str(resolved_with_link.python_path) != str(base)
+    state, _ = installation_state(resolved_with_link)
+    assert state == "installed"
+
+
+def test_legacy_resolved_python_receipt_allows_upgrade(tmp_path):
+    """Upgrade must not be blocked by a legacy resolved-path receipt when the
+    selected non-venv symlink refers to the same runtime provenance."""
+    link, base = _legacy_python_symlink_pair(tmp_path)
+    resolved = resolved_install(tmp_path)
+    dependencies = healthy_dependencies(BridgeRunner())
+    _, install_exit = run_lifecycle(
+        InstallRequest("install", as_json=True, yes=True),
+        resolved=resolved,
+        dependencies=dependencies,
+    )
+    assert install_exit == EXIT_OK
+
+    receipt = json.loads(resolved.receipt_path.read_text(encoding="utf-8"))
+    receipt["python"] = str(base)
+    resolved.receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+
+    resolved_with_link = replace(resolved, python_path=link)
+    upgrade_report, upgrade_exit = run_lifecycle(
+        InstallRequest("upgrade", as_json=True, yes=True),
+        resolved=resolved_with_link,
+        dependencies=healthy_dependencies(BridgeRunner()),
+    )
+
+    assert upgrade_exit == EXIT_OK, upgrade_report
+    assert upgrade_report["status"] in {"ok", "verified", "installed", "planned"}
 
 
 def test_uninstall_without_a_receipt_never_deletes_partial_files(tmp_path):

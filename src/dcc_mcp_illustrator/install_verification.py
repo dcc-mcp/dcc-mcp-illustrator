@@ -42,6 +42,30 @@ def _bounded_text(value: Any, maximum: int) -> bool:
     return isinstance(value, str) and 0 < len(value) <= maximum and "\0" not in value
 
 
+def _python_path_matches_receipt(receipt_python: Any, resolved: ResolvedInstall) -> bool:
+    """Compare a receipt's recorded interpreter path to the selected one.
+
+    New receipts store the lexical path (possibly a venv ``python`` symlink),
+    which is compared verbatim. Legacy receipts instead recorded the
+    ``Path.resolve()`` output, so a non-venv interpreter symlink was stored as
+    its resolved base path. Accept that legacy form only when both spellings
+    refer to the same file on disk; runtime provenance (Python version and
+    module identities) is validated independently by :func:`installation_state`.
+    This keeps the lexical venv path intact in new receipts without normalizing
+    interpreter paths globally.
+    """
+    if receipt_python == str(resolved.python_path):
+        return True
+    if not _bounded_text(receipt_python, 4_096):
+        return False
+    try:
+        return os.path.normcase(str(Path(receipt_python).resolve())) == os.path.normcase(
+            str(resolved.python_path.resolve())
+        )
+    except (OSError, TypeError, ValueError):
+        return False
+
+
 def _process_executable_path(pid: int) -> Path | None:
     if pid <= 0 or pid > 2_147_483_647:
         return None
@@ -258,7 +282,7 @@ def installation_state(resolved: ResolvedInstall) -> tuple[str, dict[str, Any] |
             bool(resolved.host_identity)
             and receipt.get("host_identity") != dict(resolved.host_identity)
         )
-        or receipt.get("python") != str(resolved.python_path)
+        or not _python_path_matches_receipt(receipt.get("python"), resolved)
         or receipt.get("python_version") != resolved.python_version
         or receipt.get("target") != resolved.target
         or receipt.get("broker_url") != resolved.broker_url
