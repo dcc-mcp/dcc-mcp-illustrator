@@ -433,9 +433,16 @@ def test_receipt_python_runtime_error_is_handled_on_every_python_version(tmp_pat
     real_path = verification.Path
     loop_name = str(tmp_path / "looping-interpreter")
 
-    class LoopPath(real_path):
+    # Do not subclass pathlib.Path: on Python <= 3.11 it is an abstract factory
+    # without ``_flavour``, so constructing a direct subclass raises
+    # AttributeError before ``resolve()`` can inject the loop error. A plain
+    # stub keeps this deterministic across every supported Python version.
+    class LoopPath:
+        def __init__(self, value, *args, **kwargs):
+            self.value = value
+
         def resolve(self, *args, **kwargs):
-            raise RuntimeError(f"Symlink loop from {self}")
+            raise RuntimeError(f"Symlink loop from {self.value}")
 
     def path_factory(value, *args, **kwargs):
         if isinstance(value, str) and os.path.normcase(value) == os.path.normcase(loop_name):
