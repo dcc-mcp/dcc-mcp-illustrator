@@ -62,7 +62,10 @@ def _python_path_matches_receipt(receipt_python: Any, resolved: ResolvedInstall)
         return os.path.normcase(str(Path(receipt_python).resolve())) == os.path.normcase(
             str(resolved.python_path.resolve())
         )
-    except (OSError, TypeError, ValueError):
+    except (OSError, RuntimeError, TypeError, ValueError):
+        # Path.resolve() raises RuntimeError ("Symlink loop from ...") on a
+        # circular symlink; treat it like an unresolvable path rather than
+        # letting it bubble up as a runtime_error from installation_state.
         return False
 
 

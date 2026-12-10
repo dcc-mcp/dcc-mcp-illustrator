@@ -393,6 +393,59 @@ def test_legacy_resolved_python_receipt_allows_upgrade(tmp_path):
     assert upgrade_report["status"] in {"ok", "verified", "installed", "planned"}
 
 
+def _looping_python_symlink(tmp_path):
+    """Create a self-referential symlink whose Path.resolve() raises RuntimeError."""
+    link = tmp_path / ("python-loop.exe" if os.name == "nt" else "python-loop")
+    try:
+        os.symlink(link, link)
+    except (OSError, NotImplementedError) as exc:
+        pytest.skip(f"symlinks are unavailable on this host: {exc}")
+    # Confirm this host reports a symlink loop as RuntimeError, not OSError.
+    with pytest.raises(RuntimeError, match="loop|Loop|cycle"):
+        link.resolve()
+    return link
+
+
+def test_receipt_python_symlink_loop_does_not_raise(tmp_path):
+    """A looping legacy receipt path must compare False, not leak a RuntimeError."""
+    from dcc_mcp_illustrator.install_verification import _python_path_matches_receipt
+
+    loop = _looping_python_symlink(tmp_path)
+    resolved = resolved_install(tmp_path)
+
+    assert _python_path_matches_receipt(str(loop), resolved) is False
+    # Exact lexical matches and non-looping paths keep their previous behaviour.
+    assert _python_path_matches_receipt(str(resolved.python_path), resolved) is True
+    assert _python_path_matches_receipt(str(tmp_path / "missing-python"), resolved) is False
+
+
+def test_status_reports_partial_for_looping_receipt_python(tmp_path):
+    """A symlink-loop receipt path follows the partial safe path, not internal_error."""
+    loop = _looping_python_symlink(tmp_path)
+    resolved = resolved_install(tmp_path)
+    dependencies = healthy_dependencies(BridgeRunner())
+    _, install_exit = run_lifecycle(
+        InstallRequest("install", as_json=True, yes=True),
+        resolved=resolved,
+        dependencies=dependencies,
+    )
+    assert install_exit == EXIT_OK
+
+    receipt = json.loads(resolved.receipt_path.read_text(encoding="utf-8"))
+    receipt["python"] = str(loop)
+    resolved.receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+
+    report, status_exit = run_lifecycle(
+        InstallRequest("status", as_json=True, yes=True),
+        resolved=resolved,
+        dependencies=healthy_dependencies(BridgeRunner()),
+    )
+
+    assert status_exit == EXIT_OK, report
+    assert report["installation_state"] == "partial"
+    assert report["status"] == "partial"
+
+
 def test_uninstall_without_a_receipt_never_deletes_partial_files(tmp_path):
     resolved = resolved_install(tmp_path)
     resolved.extension_path.mkdir(parents=True)
