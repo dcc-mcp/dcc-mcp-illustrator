@@ -3,11 +3,14 @@ from __future__ import annotations
 import hashlib
 import importlib.metadata
 import json
+import os
 import subprocess
 import sys
 import time
 from dataclasses import replace
 from pathlib import Path
+
+import pytest
 
 from dcc_mcp_illustrator.install_contract import (
     EXIT_INSTALL,
@@ -323,6 +326,167 @@ def test_upgrade_rolls_back_when_receipt_commit_fails(tmp_path):
     assert report["verify"]["failure_stage"] == "rollback"
     assert (resolved.extension_path / "manifest.xml").read_bytes() == old_manifest
     assert resolved.receipt_path.read_bytes() == old_receipt
+
+
+def _legacy_python_symlink_pair(tmp_path):
+    """Return (lexical symlink path, resolved base path) for a non-venv interpreter."""
+    link = tmp_path / ("python.exe" if os.name == "nt" else "python")
+    try:
+        os.symlink(sys.executable, link)
+    except (OSError, NotImplementedError) as exc:
+        pytest.skip(f"symlinks are unavailable on this host: {exc}")
+    return link, link.resolve()
+
+
+def test_legacy_resolved_python_receipt_is_treated_as_installed(tmp_path):
+    """A legacy receipt holding a non-venv symlink's resolved base path must
+    still match the lexical symlink path selected now for the same file."""
+    from dcc_mcp_illustrator.install_verification import installation_state
+
+    link, base = _legacy_python_symlink_pair(tmp_path)
+    resolved = resolved_install(tmp_path)
+    dependencies = healthy_dependencies(BridgeRunner())
+    _, install_exit = run_lifecycle(
+        InstallRequest("install", as_json=True, yes=True),
+        resolved=resolved,
+        dependencies=dependencies,
+    )
+    assert install_exit == EXIT_OK
+
+    # Legacy receipt recorded the resolved base path, not the symlink spelling.
+    receipt = json.loads(resolved.receipt_path.read_text(encoding="utf-8"))
+    receipt["python"] = str(base)
+    resolved.receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+
+    # Current selection uses the lexical symlink path; both name the same file.
+    resolved_with_link = replace(resolved, python_path=link)
+    assert str(resolved_with_link.python_path) != str(base)
+    state, _ = installation_state(resolved_with_link)
+    assert state == "installed"
+
+
+def test_legacy_resolved_python_receipt_allows_upgrade(tmp_path):
+    """Upgrade must not be blocked by a legacy resolved-path receipt when the
+    selected non-venv symlink refers to the same runtime provenance."""
+    link, base = _legacy_python_symlink_pair(tmp_path)
+    resolved = resolved_install(tmp_path)
+    dependencies = healthy_dependencies(BridgeRunner())
+    _, install_exit = run_lifecycle(
+        InstallRequest("install", as_json=True, yes=True),
+        resolved=resolved,
+        dependencies=dependencies,
+    )
+    assert install_exit == EXIT_OK
+
+    receipt = json.loads(resolved.receipt_path.read_text(encoding="utf-8"))
+    receipt["python"] = str(base)
+    resolved.receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+
+    resolved_with_link = replace(resolved, python_path=link)
+    upgrade_report, upgrade_exit = run_lifecycle(
+        InstallRequest("upgrade", as_json=True, yes=True),
+        resolved=resolved_with_link,
+        dependencies=healthy_dependencies(BridgeRunner()),
+    )
+
+    assert upgrade_exit == EXIT_OK, upgrade_report
+    assert upgrade_report["status"] in {"ok", "verified", "installed", "planned"}
+
+
+def _looping_python_symlink(tmp_path):
+    """Create a self-referential symlink.
+
+    Whether ``Path.resolve()`` signals a loop here is Python-version dependent:
+    versions before 3.13 raise ``RuntimeError``, while 3.13+ may return the
+    path unchanged. Callers must not assume either behaviour, so this helper
+    only guarantees that a circular link exists on disk.
+    """
+    link = tmp_path / ("python-loop.exe" if os.name == "nt" else "python-loop")
+    try:
+        os.symlink(link, link)
+    except (OSError, NotImplementedError) as exc:
+        pytest.skip(f"symlinks are unavailable on this host: {exc}")
+    return link
+
+
+def test_receipt_python_symlink_loop_does_not_raise(tmp_path):
+    """A looping legacy receipt path must compare False, not leak a RuntimeError."""
+    from dcc_mcp_illustrator.install_verification import _python_path_matches_receipt
+
+    loop = _looping_python_symlink(tmp_path)
+    resolved = resolved_install(tmp_path)
+
+    assert _python_path_matches_receipt(str(loop), resolved) is False
+    # Exact lexical matches and non-looping paths keep their previous behaviour.
+    assert _python_path_matches_receipt(str(resolved.python_path), resolved) is True
+    assert _python_path_matches_receipt(str(tmp_path / "missing-python"), resolved) is False
+
+
+def test_receipt_python_runtime_error_is_handled_on_every_python_version(tmp_path, monkeypatch):
+    """The RuntimeError boundary is covered deterministically, not via host-dependent links.
+
+    Python 3.13+ may stop raising for symlink loops, so inject the exception at
+    ``Path.resolve()`` to verify the receipt comparison still degrades safely.
+    """
+    import dcc_mcp_illustrator.install_verification as verification
+
+    real_path = verification.Path
+    loop_name = str(tmp_path / "looping-interpreter")
+    resolve_calls = []
+
+    # Do not subclass pathlib.Path: on Python <= 3.11 it is an abstract factory
+    # without ``_flavour``, so constructing a direct subclass raises
+    # AttributeError before ``resolve()`` can inject the loop error. A plain
+    # stub keeps this deterministic across every supported Python version.
+    class LoopPath:
+        def __init__(self, value, *args, **kwargs):
+            self.value = value
+
+        def resolve(self, *args, **kwargs):
+            resolve_calls.append(self.value)
+            raise RuntimeError(f"Symlink loop from {self.value}")
+
+    def path_factory(value, *args, **kwargs):
+        if isinstance(value, str) and os.path.normcase(value) == os.path.normcase(loop_name):
+            return LoopPath(value, *args, **kwargs)
+        return real_path(value, *args, **kwargs)
+
+    monkeypatch.setattr(verification, "Path", path_factory)
+
+    resolved = resolved_install(tmp_path)
+    assert verification._python_path_matches_receipt(loop_name, resolved) is False
+    # Prove the injected loop error was actually raised: the False result could
+    # otherwise come from an unrelated path mismatch and never cover the boundary.
+    assert len(resolve_calls) == 1
+    # Unaffected spellings keep their previous behaviour.
+    assert verification._python_path_matches_receipt(str(resolved.python_path), resolved) is True
+
+
+def test_status_reports_partial_for_looping_receipt_python(tmp_path):
+    """A symlink-loop receipt path follows the partial safe path, not internal_error."""
+    loop = _looping_python_symlink(tmp_path)
+    resolved = resolved_install(tmp_path)
+    dependencies = healthy_dependencies(BridgeRunner())
+    _, install_exit = run_lifecycle(
+        InstallRequest("install", as_json=True, yes=True),
+        resolved=resolved,
+        dependencies=dependencies,
+    )
+    assert install_exit == EXIT_OK
+
+    receipt = json.loads(resolved.receipt_path.read_text(encoding="utf-8"))
+    receipt["python"] = str(loop)
+    resolved.receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+
+    report, status_exit = run_lifecycle(
+        InstallRequest("status", as_json=True, yes=True),
+        resolved=resolved,
+        dependencies=healthy_dependencies(BridgeRunner()),
+    )
+
+    assert status_exit == EXIT_OK, report
+    assert report["installation_state"] == "partial"
+    assert report["status"] == "partial"
 
 
 def test_uninstall_without_a_receipt_never_deletes_partial_files(tmp_path):

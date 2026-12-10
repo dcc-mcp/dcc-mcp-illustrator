@@ -73,6 +73,40 @@ def _path_uses_link(path: Path) -> bool:
     return False
 
 
+def _path_uses_link_above_leaf(path: Path) -> bool:
+    """Like :func:`_path_uses_link` but permits a symlink at the final component.
+
+    A virtual environment's ``python`` executable is itself a symlink to the
+    base interpreter; that leaf link must be preserved so the interpreter keeps
+    its venv site-packages. Every directory component above it stays protected.
+    """
+    absolute = path.absolute()
+    current = Path(absolute.anchor)
+    for part in absolute.parts[1:-1]:
+        current /= part
+        try:
+            metadata = current.lstat()
+        except OSError:
+            return True
+        if stat.S_ISLNK(metadata.st_mode) or bool(
+            getattr(metadata, "st_file_attributes", 0)
+            & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+        ):
+            return True
+    return False
+
+
+def _venv_safe_python_path(value: str | Path) -> Path:
+    """Return an absolute interpreter path without following venv symlinks.
+
+    ``Path.resolve()`` follows the ``python`` symlink inside a virtual
+    environment (created by ``uv venv`` or a standard POSIX venv) to the base
+    interpreter and drops access to that venv's site-packages. Lexical
+    normalization with ``os.path.abspath`` keeps the path inside the venv.
+    """
+    return Path(os.path.normpath(os.path.abspath(os.path.expanduser(str(value)))))
+
+
 def _stable_file_bytes(path: Path, maximum: int) -> bytes | None:
     try:
         if _path_uses_link(path):
@@ -722,6 +756,8 @@ def _version_key(value: str) -> Version:
 
 
 def _python_metadata(python_path: Path) -> dict[str, Any]:
+    if _path_uses_link_above_leaf(python_path):
+        raise PreflightError("python", "Target Python crosses a link or reparse boundary")
     script = r"""
 import hashlib
 import importlib.metadata as metadata
@@ -986,18 +1022,24 @@ def resolve_install(
             "host",
             "Illustrator changed while its signed product identity was being captured",
         )
-    python_path = Path(request.python or sys.executable).expanduser()
+    raw_python = Path(request.python or sys.executable).expanduser()
+    # Check the parent directories *before* lexical normalization. Collapsing
+    # ``..`` first can hide a directory symlink (e.g. ``alias/../python``),
+    # letting preflight inspect a different interpreter than the caller selected.
+    # The leaf itself stays unchecked so a venv Python symlink works.
+    if _path_uses_link_above_leaf(raw_python):
+        raise PreflightError("python", "Target Python crosses a link or reparse boundary")
+    python_path = _venv_safe_python_path(raw_python)
     if not python_path.is_file():
         raise PreflightError("python", f"Target Python does not exist: {python_path}")
-    python_path = python_path.resolve()
     metadata = _python_metadata(python_path)
     try:
-        reported_python = Path(metadata["python_executable"]).resolve()
+        reported_python = _venv_safe_python_path(metadata["python_executable"])
         modules = metadata["modules"]
         core_schema = metadata["core_schema"]
     except (KeyError, OSError, TypeError) as exc:
         raise PreflightError("python", "Target Python omitted its runtime provenance") from exc
-    if reported_python != python_path.resolve() or not isinstance(modules, dict):
+    if reported_python != python_path or not isinstance(modules, dict):
         raise PreflightError(
             "python", "Target Python identity does not match the selected executable"
         )
@@ -1105,7 +1147,7 @@ def resolve_install(
     return ResolvedInstall(
         host_path=host_path,
         host_version=host_version,
-        python_path=python_path.resolve(),
+        python_path=python_path,
         python_version=metadata["python"],
         core_version=metadata["core"],
         extension_path=extension_path.resolve(),
