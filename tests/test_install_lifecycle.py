@@ -394,15 +394,18 @@ def test_legacy_resolved_python_receipt_allows_upgrade(tmp_path):
 
 
 def _looping_python_symlink(tmp_path):
-    """Create a self-referential symlink whose Path.resolve() raises RuntimeError."""
+    """Create a self-referential symlink.
+
+    Whether ``Path.resolve()`` signals a loop here is Python-version dependent:
+    versions before 3.13 raise ``RuntimeError``, while 3.13+ may return the
+    path unchanged. Callers must not assume either behaviour, so this helper
+    only guarantees that a circular link exists on disk.
+    """
     link = tmp_path / ("python-loop.exe" if os.name == "nt" else "python-loop")
     try:
         os.symlink(link, link)
     except (OSError, NotImplementedError) as exc:
         pytest.skip(f"symlinks are unavailable on this host: {exc}")
-    # Confirm this host reports a symlink loop as RuntimeError, not OSError.
-    with pytest.raises(RuntimeError, match="loop|Loop|cycle"):
-        link.resolve()
     return link
 
 
@@ -417,6 +420,34 @@ def test_receipt_python_symlink_loop_does_not_raise(tmp_path):
     # Exact lexical matches and non-looping paths keep their previous behaviour.
     assert _python_path_matches_receipt(str(resolved.python_path), resolved) is True
     assert _python_path_matches_receipt(str(tmp_path / "missing-python"), resolved) is False
+
+
+def test_receipt_python_runtime_error_is_handled_on_every_python_version(tmp_path, monkeypatch):
+    """The RuntimeError boundary is covered deterministically, not via host-dependent links.
+
+    Python 3.13+ may stop raising for symlink loops, so inject the exception at
+    ``Path.resolve()`` to verify the receipt comparison still degrades safely.
+    """
+    import dcc_mcp_illustrator.install_verification as verification
+
+    real_path = verification.Path
+    loop_name = str(tmp_path / "looping-interpreter")
+
+    class LoopPath(real_path):
+        def resolve(self, *args, **kwargs):
+            raise RuntimeError(f"Symlink loop from {self}")
+
+    def path_factory(value, *args, **kwargs):
+        if isinstance(value, str) and os.path.normcase(value) == os.path.normcase(loop_name):
+            return LoopPath(value, *args, **kwargs)
+        return real_path(value, *args, **kwargs)
+
+    monkeypatch.setattr(verification, "Path", path_factory)
+
+    resolved = resolved_install(tmp_path)
+    assert verification._python_path_matches_receipt(loop_name, resolved) is False
+    # Unaffected spellings keep their previous behaviour.
+    assert verification._python_path_matches_receipt(str(resolved.python_path), resolved) is True
 
 
 def test_status_reports_partial_for_looping_receipt_python(tmp_path):
