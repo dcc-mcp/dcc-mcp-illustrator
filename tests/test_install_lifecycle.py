@@ -432,6 +432,7 @@ def test_receipt_python_runtime_error_is_handled_on_every_python_version(tmp_pat
 
     real_path = verification.Path
     loop_name = str(tmp_path / "looping-interpreter")
+    resolve_calls = []
 
     # Do not subclass pathlib.Path: on Python <= 3.11 it is an abstract factory
     # without ``_flavour``, so constructing a direct subclass raises
@@ -442,6 +443,7 @@ def test_receipt_python_runtime_error_is_handled_on_every_python_version(tmp_pat
             self.value = value
 
         def resolve(self, *args, **kwargs):
+            resolve_calls.append(self.value)
             raise RuntimeError(f"Symlink loop from {self.value}")
 
     def path_factory(value, *args, **kwargs):
@@ -453,6 +455,9 @@ def test_receipt_python_runtime_error_is_handled_on_every_python_version(tmp_pat
 
     resolved = resolved_install(tmp_path)
     assert verification._python_path_matches_receipt(loop_name, resolved) is False
+    # Prove the injected loop error was actually raised: the False result could
+    # otherwise come from an unrelated path mismatch and never cover the boundary.
+    assert len(resolve_calls) == 1
     # Unaffected spellings keep their previous behaviour.
     assert verification._python_path_matches_receipt(str(resolved.python_path), resolved) is True
 
