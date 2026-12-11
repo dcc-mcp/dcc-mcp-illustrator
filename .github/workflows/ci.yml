@@ -8,15 +8,89 @@ on:
 permissions:
   contents: read
 
+# Supersede redundant runs on rapid pushes to a PR, but never cancel a
+# running main-branch release validation mid-flight.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Documentation-only changes do not need the full platform matrix. The
+  # result gates the heavy jobs below; the lightweight lint job always runs.
+  changes:
+    name: Detect documentation-only changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - id: filter
+        shell: bash
+        run: |
+          # Documentation-only classification applies to pull requests only.
+          # Pushes to main must always run the full matrix, including the
+          # macOS lane that is validated only on main, so force code=true.
+          if [[ "${{ github.event_name }}" != "pull_request" ]]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "Not a pull request; running the full validation matrix."
+            exit 0
+          fi
+          base="${{ github.event.pull_request.base.sha }}"
+          head="${{ github.event.pull_request.head.sha }}"
+          # --no-renames reports both the source and destination of a moved
+          # file, so a code file relocated under docs/ is still classified as
+          # a code change and cannot skip the heavy jobs.
+          changed="$(git diff --no-renames --name-only "$base" "$head")"
+          docs_only=true
+          while IFS= read -r file; do
+            [[ -z "$file" ]] && continue
+            case "$file" in
+              *.md|docs/*) ;;
+              *) docs_only=false; break ;;
+            esac
+          done <<< "$changed"
+          if [[ "$docs_only" == "true" ]]; then
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            echo "Documentation-only change detected; heavy jobs will be skipped."
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Lightweight checks run for every change, including documentation-only
+  # pull requests, so a docs PR still has a green required check.
+  lint:
+    name: Lint and package checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with: {python-version: "3.12"}
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pip check
+      - run: python tools/check_dependencies.py
+      - run: ruff check src tests tools
+      - run: ruff format --check src tests tools
+      - run: python tools/lint_skills.py
+      - run: python -m build
+      - run: python tools/check_distribution.py
+      - run: python -m twine check dist/*
+
   test:
     name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    needs: [changes]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS runners queue slowly and are prone to cancellation on PRs;
+        # the full macOS lane is validated on main pushes instead.
+        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest", "windows-latest"]') || fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') }}
         python-version: ["3.9", "3.11", "3.12"]
         exclude:
           - os: ubuntu-latest
@@ -33,18 +107,12 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with: {python-version: "${{ matrix.python-version }}"}
       - run: python -m pip install -e ".[dev]"
-      - run: python -m pip check
-      - run: python tools/check_dependencies.py
       - run: pytest
-      - run: ruff check src tests tools
-      - run: ruff format --check src tests tools
-      - run: python tools/lint_skills.py
-      - run: python -m build
-      - run: python tools/check_distribution.py
-      - run: python -m twine check dist/*
 
   dependency-compatibility:
     name: Core compatibility / ${{ matrix.core-spec }}
+    needs: [changes]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
