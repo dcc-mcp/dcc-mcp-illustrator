@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.4.0](https://github.com/dcc-mcp/dcc-mcp-illustrator/compare/v0.3.4...v0.4.0) (2026-12-12)
+
+
+### Features
+
+* refresh DCC Buddy branding for Illustrator ([b822a79](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/b822a790b1a78db1feec40563c8d11c1d2d0cd0b))
+* refresh DCC Buddy branding for Illustrator ([27bb060](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/27bb060f6cacfe069266f21a933ee134e03aae88))
+
+
+### Bug Fixes
+
+* include the install guide artwork in distributions ([6339c62](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/6339c62b0eb85fc535446b8c06fbc63c7f53f52b))
+* **install:** guard linked parents and accept legacy interpreter receipts ([b4b6d72](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/b4b6d72a85b7ff769831d0b932e913334d443080))
+* **install:** preserve venv symlink path for --python interpreter ([83f7267](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/83f7267c599068082431b9d4cdbb388923035bc1))
+* **install:** preserve venv symlink path for --python interpreter ([c2c6bf0](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/c2c6bf060b229fad2cddd9ceea1a170f7ca887c6))
+* **install:** treat symlink loops as unresolvable interpreter receipts ([1a975cf](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/1a975cfc2c33119385e3cb01c08e9377b9769ddc))
+
+
+### Documentation
+
+* add adapter start step before discovery and skill loading ([b55cdaf](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/b55cdaf90296b672088a1ffd24f8bab0974c52f0))
+* fix CLI install commands and skill load order ([401699f](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/401699fdeabde3a44dc0cde8df7d52aca66016d8))
+* fix first-run enable flow and PowerShell placeholders ([9279e4c](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/9279e4c36929cb48b26347bd84b84189a059fb18))
+* standardize CLI guidance and core floor ([60ff5d0](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/60ff5d01edbb393f49ba7fe2d39cc0e58eae6d0f))
+* standardize CLI guidance and core floor ([f913189](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/f913189ba84d96a4f130f42afb35878ce32b52b9))
+
 ## [0.3.4](https://github.com/dcc-mcp/dcc-mcp-illustrator/compare/v0.3.3...v0.3.4) (2026-12-05)
 
 
