@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "dcc-mcp-illustrator"
 version = "0.3.4"
-description = "MCP adapter for Adobe Illustrator"
+description = "DCC Buddy for Illustrator — Work with Illustrator documents through MCP"
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}
@@ -40,9 +40,15 @@ artifacts = ["src/dcc_mcp_illustrator/skills/**", "src/dcc_mcp_illustrator/schem
 
 [tool.hatch.build.targets.wheel.force-include]
 "install.md" = "dcc_mcp_illustrator/install.md"
+"docs/assets/dcc-buddy-illustrator-icon.svg" = "dcc_mcp_illustrator/docs/assets/dcc-buddy-illustrator-icon.svg"
+"docs/assets/dcc-buddy-illustrator-icon-dark.svg" = "dcc_mcp_illustrator/docs/assets/dcc-buddy-illustrator-icon-dark.svg"
 
 [tool.hatch.build.targets.sdist]
 exclude = ["docs/**/*.png", "docs/**/*.svg", "docs/**/*.webp"]
+
+[tool.hatch.build.targets.sdist.force-include]
+"docs/assets/dcc-buddy-illustrator-icon.svg" = "docs/assets/dcc-buddy-illustrator-icon.svg"
+"docs/assets/dcc-buddy-illustrator-icon-dark.svg" = "docs/assets/dcc-buddy-illustrator-icon-dark.svg"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

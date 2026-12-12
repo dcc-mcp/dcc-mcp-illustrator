@@ -1,7 +1,10 @@
-# dcc-mcp-illustrator
+# DCC Buddy for Illustrator
 
 <p align="center">
-  <img src="docs/assets/dcc-mcp-illustrator.svg" alt="DCC-MCP · ILLUSTRATOR" width="600">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dcc-buddy-illustrator-dark.svg">
+    <img src="docs/assets/dcc-mcp-illustrator.svg" alt="DCC Buddy for Illustrator" width="600">
+  </picture>
 </p>
 
 MCP adapter for Adobe Illustrator, built on the shared `adobepy` broker, CEP
@@ -31,7 +34,7 @@ keeps the instance unready; complete the host-enablement and identity
 prerequisites before relying on readiness. The readiness probe is fail-closed.
 
 Once those prerequisites are met, start the adapter in a dedicated terminal:
-running `dcc-mcp-illustrator` with no subcommand registers it with DCC-MCP
+running `dcc-mcp-illustrator` with no subcommand registers it with DCC Buddy
 discovery and then runs in the foreground. Keep this process running (for
 example, in terminal 1), and run all following `dccmcp` commands from a second
 terminal. Do not stop the adapter to run them: stopping it also stops its
@@ -79,7 +82,7 @@ succeeds with exact process, profile, and CEP-module identity. adobepy 0.12.0 pr
 This adapter consumes the typed identity, but its install transaction does not
 yet integrate the launch-receipt bootstrap flow. A missing trusted identity
 therefore remains fail-closed; bridge installation alone is not live readiness.
-The adapter uses an OS-assigned port and registers with DCC-MCP discovery;
+The adapter uses an OS-assigned port and registers with DCC Buddy discovery;
 `DCC_MCP_ILLUSTRATOR_PORT` is only needed for a fixed direct endpoint.
 
 The adapter reports ready only after the target Illustrator bridge advertises
@@ -88,14 +91,14 @@ A broker process is stopped only when it was started by this adapter.
 
 <!-- dcc-mcp-coverage-pointer:start -->
 <!-- Generated from dcc-mcp-catalog.yml by scripts/generate_adapter_pointer.py in dcc-mcp/dcc-mcp-core. Do not edit by hand. -->
-## Part of the DCC-MCP host matrix
+## Part of the DCC Buddy host matrix
 
 **dcc-mcp-illustrator** — Adobe Illustrator adapter with typed document, artwork,
 export, and official DOM workflows.
 
-It is one of **49 host adapters** in the DCC-MCP catalog. Every adapter speaks the same
-MCP protocol and builds on the same core runtime contract; each one exposes the tools
-its own host needs on top of that.
+It is one of **49 host adapters** in the DCC Buddy catalog. Every adapter speaks the
+same MCP protocol and builds on the same core runtime contract; each one exposes the
+tools its own host needs on top of that.
 
 - [All host adapters and install metadata](https://dcc-mcp.github.io/ecosystem)
 - [Host matrix on the core README](https://github.com/dcc-mcp/dcc-mcp-core#readme)
@@ -108,7 +111,7 @@ Re-run the generator after changing the catalog.
 
 ## Agent workflow
 
-Use the typed DCC-MCP CLI path for discovery and calls:
+Use the typed DCC Buddy CLI path for discovery and calls:
 
 ```bash
 dccmcp dcc-types
