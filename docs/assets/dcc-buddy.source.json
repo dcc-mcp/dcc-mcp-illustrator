@@ -1,0 +1,31 @@
+{
+  "product": "DCC Buddy",
+  "host": "illustrator",
+  "source": "dcc-mcp/artwork",
+  "revision": "93d5f7b55ddb6877c1e3857d3e64252e6b17d667",
+  "version": "0.2.0-rc.1",
+  "manifest": "studio/adapters/manifest.json",
+  "manifestSha256": "29e3a18cd433cdf2c53e8a2fc39cbd134d61b2cbda1989c59490e35a804f4e74",
+  "assets": [
+    {
+      "path": "docs/assets/dcc-mcp-illustrator.svg",
+      "source": "studio/adapters/illustrator/lockup-light.svg",
+      "sha256": "91ea214d3c461f173169726dbd5645735a303f9c600d625ffeacdfeb0ec81705"
+    },
+    {
+      "path": "docs/assets/dcc-buddy-illustrator-dark.svg",
+      "source": "studio/adapters/illustrator/lockup-dark.svg",
+      "sha256": "8a872b560ac801ed88b4791cb616de23f66add2f75e9e97bc1f4dfa8a3f58fef"
+    },
+    {
+      "path": "docs/assets/dcc-buddy-illustrator-icon.svg",
+      "source": "studio/adapters/illustrator/icon-light.svg",
+      "sha256": "f97e81cef1c05bccda72b774205b62628375aafcc9b37201763b58048be526ed"
+    },
+    {
+      "path": "docs/assets/dcc-buddy-illustrator-icon-dark.svg",
+      "source": "studio/adapters/illustrator/icon-dark.svg",
+      "sha256": "a5415ffa898a7639b47565f32bc267c05e0c393a897ba2cae9ac9a2e7aa8d78d"
+    }
+  ]
+}

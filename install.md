@@ -1,4 +1,9 @@
-# Install DCC-MCP for Adobe Illustrator
+# Install DCC Buddy for Illustrator
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dcc-buddy-illustrator-icon-dark.svg">
+  <img align="right" src="docs/assets/dcc-buddy-illustrator-icon.svg" width="32" height="32" alt="">
+</picture>
 
 This is the canonical installation contract for the Illustrator adapter. The
 installer plans first, writes only an adapter-owned CEP extension and receipt,
