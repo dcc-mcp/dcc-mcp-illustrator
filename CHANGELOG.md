@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.1](https://github.com/dcc-mcp/dcc-mcp-illustrator/compare/v0.4.0...v0.4.1) (2026-12-30)
+
+
+### Documentation
+
+* refresh the generated DCC Buddy host matrix pointer ([f3746e1](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/f3746e1233adb9dc249f5953710fdca287303f9f))
+* refresh the generated DCC Buddy host matrix pointer ([f90479c](https://github.com/dcc-mcp/dcc-mcp-illustrator/commit/f90479c8c31492685d7bab790729afee846d625c))
+
 ## [0.4.0](https://github.com/dcc-mcp/dcc-mcp-illustrator/compare/v0.3.4...v0.4.0) (2026-12-15)
 
 
